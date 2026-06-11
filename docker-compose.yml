@@ -1,0 +1,27 @@
+version: "3.9"
+
+# MSA 형태로 서비스를 분리 배포할 때의 예시 컴포지션.
+# 단일 컨테이너로도 동작하지만, 부하 분산을 위해 enhancer/sr/detector를
+# 개별 워커로 띄우고 game gateway가 큐(예: Redis Streams)를 통해 호출하는 패턴.
+
+services:
+  gateway:
+    build: .
+    container_name: helmet-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - LOG_LEVEL=INFO
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: ["gpu"]
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7-alpine
+    container_name: helmet-redis
+    ports:
+      - "6379:6379"

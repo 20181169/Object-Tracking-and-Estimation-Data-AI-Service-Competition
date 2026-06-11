@@ -1,0 +1,127 @@
+{% extends "safety/base.html" %}
+{% block title %}실시간 모니터링 - SafeSite AI{% endblock %}
+{% block content %}
+<h2 class="mb-3">실시간 모니터링</h2>
+
+{% if cameras %}
+  <div class="d-flex gap-3 align-items-center mb-3 flex-wrap">
+    <div class="btn-group" role="group" aria-label="speed">
+      <span class="me-2 align-self-center small text-muted">재생 속도:</span>
+      <button type="button" class="btn btn-outline-secondary btn-sm speed-btn" data-skip="1">1x</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm speed-btn active" data-skip="3">3x</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm speed-btn" data-skip="5">5x</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm speed-btn" data-skip="10">10x</button>
+    </div>
+
+    <div class="btn-group" role="group" aria-label="mode">
+      <span class="me-2 align-self-center small text-muted">추론 모드:</span>
+      <button type="button" class="btn btn-success btn-sm mode-btn active" data-mode="bg"
+              title="영상은 부드럽고, 박스는 백그라운드에서 추론되어 약간 지연됨">
+        백그라운드
+      </button>
+      <button type="button" class="btn btn-outline-secondary btn-sm mode-btn" data-mode="sync"
+              title="매 프레임 즉시 추론 - 박스가 영상과 정확히 동기화 (느림)">
+        실시간(동기)
+      </button>
+      <button type="button" class="btn btn-outline-secondary btn-sm mode-btn" data-mode="off"
+              title="추론 끔 - 원본 영상만 송출 (가장 빠름)">
+        끔
+      </button>
+    </div>
+
+    <div class="btn-group" role="group" aria-label="anon">
+      <span class="me-2 align-self-center small text-muted">얼굴 블러:</span>
+      <button type="button" class="btn btn-success btn-sm anon-btn active" data-anon="1">
+        ON
+      </button>
+      <button type="button" class="btn btn-outline-secondary btn-sm anon-btn" data-anon="0">
+        OFF
+      </button>
+    </div>
+  </div>
+{% endif %}
+
+{% if not cameras %}
+  <div class="alert alert-info">
+    등록된 카메라가 없습니다.
+    <a href="/admin/safety/camera/add/">관리자 페이지</a>에서 카메라를 등록하세요.
+    <ul class="mb-0 mt-2">
+      <li><code>stream_url = 0</code> → 로컬 웹캠</li>
+      <li><code>stream_url = rtsp://...</code> → IP/현장 카메라</li>
+      <li><code>stream_url = http://...mjpg</code> → 웹 스트림</li>
+    </ul>
+  </div>
+{% else %}
+  <div class="row g-3">
+    {% for cam in cameras %}
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <div>
+            <strong>{{ cam.name }}</strong>
+            <span class="text-muted ms-2">{{ cam.location }}</span>
+          </div>
+          <span class="badge bg-success">LIVE</span>
+        </div>
+        <div class="ratio ratio-16x9 bg-dark">
+          <img src="{% url 'safety:live_stream' cam.id %}?skip=3"
+               alt="{{ cam.name }} live stream"
+               data-base-url="{% url 'safety:live_stream' cam.id %}"
+               class="w-100 h-100 live-frame" style="object-fit: contain;">
+        </div>
+        <div class="card-body py-2 small text-muted">
+          <code>{{ cam.stream_url }}</code>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="alert alert-secondary mt-4 small">
+    실시간 스트림은 MJPEG 으로 송출됩니다. 각 프레임은 파이프라인을 거쳐
+    안전모 착용 여부 판정 + 얼굴 비식별 처리 후 표시됩니다.
+    백그라운드 추론 스레드 + 박스 TTL 0.8초.
+  </div>
+
+  <script>
+    (function () {
+      const imgs = document.querySelectorAll('.live-frame');
+      // 현재 선택값을 보관
+      const state = { skip: 3, mode: 'bg', anon: 1 };
+
+      function refreshStreams() {
+        imgs.forEach(img => {
+          const base = img.dataset.baseUrl;
+          const q = `skip=${state.skip}&mode=${state.mode}&anonymize=${state.anon}&t=${Date.now()}`;
+          img.src = `${base}?${q}`;
+        });
+      }
+
+      // ON 상태가 의미있는 그룹용 - 활성 시 녹색 표시
+      function bindGroup(selector, key, attr, activeWhen) {
+        const btns = document.querySelectorAll(selector);
+        btns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            btns.forEach(b => {
+              b.classList.remove('active', 'btn-success');
+              b.classList.add('btn-outline-secondary');
+            });
+            btn.classList.add('active');
+            // activeWhen 값과 일치하면 녹색
+            if (activeWhen && activeWhen.includes(btn.dataset[attr])) {
+              btn.classList.remove('btn-outline-secondary');
+              btn.classList.add('btn-success');
+            }
+            state[key] = btn.dataset[attr];
+            refreshStreams();
+          });
+        });
+      }
+
+      bindGroup('.speed-btn', 'skip', 'skip', []);            // 속도는 색 변화 없음
+      bindGroup('.mode-btn',  'mode', 'mode', ['bg', 'sync']); // 추론 켜진 상태만 녹색
+      bindGroup('.anon-btn',  'anon', 'anon', ['1']);
+    })();
+  </script>
+{% endif %}
+{% endblock %}

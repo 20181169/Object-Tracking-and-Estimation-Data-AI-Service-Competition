@@ -1,0 +1,104 @@
+{% extends "safety/base.html" %}
+{% block title %}대시보드 - SafeSite AI{% endblock %}
+{% block content %}
+<h2 class="mb-4">현장 안전 대시보드</h2>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card stat-card shadow-sm">
+      <div class="card-body">
+        <div class="stat-label">오늘 분석 건수</div>
+        <div class="stat-value">{{ cards.events_today }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card shadow-sm danger">
+      <div class="card-body">
+        <div class="stat-label">오늘 위반 건수</div>
+        <div class="stat-value">{{ cards.violations_today }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card shadow-sm">
+      <div class="card-body">
+        <div class="stat-label">최근 7일 신뢰도(평균)</div>
+        <div class="stat-value">{{ cards.mean_conf_week|floatformat:3 }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card shadow-sm">
+      <div class="card-body">
+        <div class="stat-label">운영 중 카메라</div>
+        <div class="stat-value">{{ cards.active_cameras }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-7">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between">
+        <strong>카메라별 오늘 현황</strong>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'safety:live' %}">실시간 보기</a>
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light"><tr>
+            <th>카메라</th><th>위치</th>
+            <th class="text-end">분석</th><th class="text-end">위반</th>
+            <th>상태</th>
+          </tr></thead>
+          <tbody>
+            {% for s in cam_stats %}
+            <tr>
+              <td><strong>{{ s.camera.name }}</strong></td>
+              <td class="text-muted">{{ s.camera.location|default:"-" }}</td>
+              <td class="text-end">{{ s.events }}</td>
+              <td class="text-end">
+                {% if s.violations %}<span class="badge bg-danger">{{ s.violations }}</span>
+                {% else %}<span class="text-muted">0</span>{% endif %}
+              </td>
+              <td><span class="badge bg-success">운영</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">
+              등록된 카메라가 없습니다. <a href="/admin/safety/camera/add/">관리자 페이지</a>에서 추가하세요.
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-5">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between">
+        <strong>최근 위반 이력</strong>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'safety:history' %}">전체 이력</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for v in recent_violations %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <span class="badge {% if v.decision == 'NO_HELMET' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                {{ v.get_decision_display }}
+              </span>
+              <span class="ms-2">{{ v.event.camera.name|default:"업로드" }}</span>
+              <div class="small text-muted">{{ v.yolo_class }} · conf {{ v.yolo_score|floatformat:2 }}</div>
+            </div>
+            <a class="btn btn-sm btn-outline-primary"
+               href="{% url 'safety:event_detail' v.event.id %}">상세</a>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted text-center py-4">최근 위반이 없습니다.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

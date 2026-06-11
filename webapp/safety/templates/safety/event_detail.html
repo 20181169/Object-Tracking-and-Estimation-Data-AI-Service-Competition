@@ -1,0 +1,102 @@
+{% extends "safety/base.html" %}
+{% block title %}이벤트 #{{ event.id }} - SafeSite AI{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">분석 결과 #{{ event.id }}</h2>
+  <div>
+    <a href="{% url 'safety:upload' %}" class="btn btn-outline-primary btn-sm">새 분석</a>
+    <a href="{% url 'safety:history' %}" class="btn btn-outline-secondary btn-sm">이력</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card shadow-sm"><div class="card-body">
+    <div class="stat-label">탐지 객체</div>
+    <div class="stat-value">{{ event.n_total }}</div></div></div></div>
+  <div class="col-md-3"><div class="card shadow-sm {% if event.has_violation %}danger{% endif %} stat-card">
+    <div class="card-body">
+    <div class="stat-label">위반 수</div>
+    <div class="stat-value">{{ event.n_violation }}</div></div></div></div>
+  <div class="col-md-3"><div class="card shadow-sm"><div class="card-body">
+    <div class="stat-label">평균 신뢰도</div>
+    <div class="stat-value">{{ event.mean_conf|floatformat:3 }}</div></div></div></div>
+  <div class="col-md-3"><div class="card shadow-sm"><div class="card-body">
+    <div class="stat-label">처리 시간</div>
+    <div class="stat-value">{{ event.elapsed_ms|floatformat:0 }} ms</div></div></div></div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body py-2 d-flex gap-3 flex-wrap">
+    <span class="badge {% if event.enhance_applied %}bg-success{% else %}bg-secondary{% endif %}">
+      Zero-DCE++ {% if event.enhance_applied %}적용{% else %}미적용{% endif %}
+    </span>
+    <span class="badge {% if event.sr_applied_count %}bg-success{% else %}bg-secondary{% endif %}">
+      Real-ESRGAN {{ event.sr_applied_count }} ROI
+    </span>
+    <span class="badge bg-info text-dark">소스: {{ event.get_source_display }}</span>
+    {% if event.camera %}
+      <span class="badge bg-primary">카메라: {{ event.camera.name }}</span>
+    {% endif %}
+    <span class="text-muted ms-auto">{{ event.created_at|date:"Y-m-d H:i:s" }}</span>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white"><strong>원본</strong></div>
+      <img src="{{ event.original_image.url }}" class="card-img-bottom result-img">
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white"><strong>탐지 결과</strong></div>
+      {% if event.result_image %}
+        <img src="{{ event.result_image.url }}" class="card-img-bottom result-img">
+      {% else %}
+        <div class="text-center text-muted p-4">결과 이미지가 없습니다.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<h4 class="mt-4">객체별 결과</h4>
+<div class="card shadow-sm">
+  <table class="table table-hover mb-0 align-middle">
+    <thead class="table-light">
+      <tr>
+        <th>#</th><th>판정</th><th>YOLO 클래스</th>
+        <th class="text-end">YOLO conf</th>
+        <th class="text-end">착용 P</th>
+        <th class="text-end">올바른 착용 P</th>
+        <th>BBox</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for v in event.violations.all %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td>
+          {% if v.decision == "OK" %}
+            <span class="badge bg-success">정상</span>
+          {% elif v.decision == "NO_HELMET" %}
+            <span class="badge bg-danger">미착용</span>
+          {% else %}
+            <span class="badge bg-warning text-dark">잘못 착용</span>
+          {% endif %}
+        </td>
+        <td>{{ v.yolo_class }}</td>
+        <td class="text-end">{{ v.yolo_score|floatformat:3 }}</td>
+        <td class="text-end">{{ v.cls_presence|floatformat:3 }}</td>
+        <td class="text-end">{{ v.cls_correct|floatformat:3 }}</td>
+        <td class="text-muted small">
+          ({{ v.bbox_x1 }}, {{ v.bbox_y1 }}) - ({{ v.bbox_x2 }}, {{ v.bbox_y2 }})
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7" class="text-center text-muted py-4">탐지된 객체가 없습니다.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

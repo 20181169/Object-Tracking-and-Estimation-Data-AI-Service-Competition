@@ -1,0 +1,112 @@
+# ───────── Python ─────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+.Python
+build/
+dist/
+.eggs/
+.installed.cfg
+
+# ───────── 가상환경 ─────────
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# ───────── IDE / 에디터 ─────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ───────── Jupyter ─────────
+.ipynb_checkpoints/
+
+# ───────── Django ─────────
+# DB (시연용 — 운영 DB는 별도 관리)
+*.sqlite3
+*.sqlite3-journal
+webapp/db.sqlite3
+
+# 정적/미디어 (런타임 생성)
+webapp/staticfiles/
+webapp/media/
+
+# 로컬 설정 파일 (있다면)
+webapp/webapp/settings_local.py
+.env
+.env.*
+!.env.example
+
+# ───────── AI 모델 / 가중치 (용량 큼) ─────────
+# Real-ESRGAN ~67MB, YOLO ~6MB, Zero-DCE ~110KB, MobileNet ~10MB
+weights/
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+
+# ultralytics 자동 생성
+yolov*.pt
+runs/
+
+# ───────── 데이터셋 / 데모 영상 ─────────
+data/
+datasets/
+demo_videos/
+eval_images/
+eval_images_small/
+eval_runs/
+
+# ───────── 추론/분석 결과물 ─────────
+output.jpg
+output.mp4
+output_*.jpg
+output_*.mp4
+compare_*.jpg
+debug_sr_*.jpg
+test_*.jpg
+test_*.mp4
+demo_grid.jpg
+sample_dark.jpg
+sample_small.jpg
+sample*_dark.jpg
+sample*_small.jpg
+sample_far.jpg
+benchmark.csv
+benchmark.png
+benchmark_*.csv
+benchmark_*.png
+
+# ───────── 시크릿 / 토큰 ─────────
+# ngrok 설정 (authtoken 포함)
+ngrok.yml
+.ngrok2/
+
+# 기타 시크릿
+secrets.json
+credentials.json
+*.pem
+*.key
+
+# ───────── 로그 ─────────
+*.log
+logs/
+
+# ───────── OS / 임시 ─────────
+*.tmp
+*.bak
+~$*
+
+# ───────── 임시 작업 폴더 ─────────
+temp_zerodce/
+tmp/

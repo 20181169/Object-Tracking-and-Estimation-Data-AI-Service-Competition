@@ -1,0 +1,50 @@
+{% load static %}
+{% load django_bootstrap5 %}
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}공사현장 안전관리 시스템{% endblock %}</title>
+    {% bootstrap_css %}
+    <link rel="stylesheet" href="{% static 'safety/style.css' %}">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="{% url 'safety:dashboard' %}">
+        <span class="brand-mark">●</span> SafeSite AI
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+            data-bs-target="#navMain"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="navMain">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="{% url 'safety:dashboard' %}">대시보드</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'safety:upload' %}">이미지 분석</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'safety:live' %}">실시간 모니터링</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'safety:history' %}">이력 조회</a></li>
+      </ul>
+      <a class="btn btn-outline-light btn-sm" href="/admin/">관리자</a>
+    </div>
+  </div>
+</nav>
+
+<main class="container-fluid py-4">
+  {% if messages %}
+    {% for m in messages %}
+      <div class="alert alert-{{ m.tags|default:'info' }} alert-dismissible fade show" role="alert">
+        {{ m }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer text-center text-muted py-3">
+  <small>SafeSite AI · Helmet Detection Pipeline (YOLO + Zero-DCE++ + Real-ESRGAN)</small>
+</footer>
+
+{% bootstrap_javascript %}
+</body>
+</html>

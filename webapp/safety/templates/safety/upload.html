@@ -1,0 +1,45 @@
+{% extends "safety/base.html" %}
+{% load django_bootstrap5 %}
+{% block title %}이미지 분석 - SafeSite AI{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h2 class="mb-3">이미지 분석</h2>
+    <p class="text-muted">
+      현장 사진을 업로드하면 안전모 착용 여부를 자동으로 판별합니다.
+      저조도 환경에서는 Zero-DCE++ 보정, 저해상도에는 Real-ESRGAN 복원이 자동 적용됩니다.
+    </p>
+
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          {% bootstrap_form form %}
+          <div class="form-check mb-3">
+            <input type="checkbox" class="form-check-input" id="id_anonymize"
+                   name="anonymize" checked>
+            <label class="form-check-label" for="id_anonymize">
+              얼굴 비식별 처리(블러) 적용 — 결과 이미지에 개인정보 보호 적용
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <span class="me-1">▶</span> 분석 실행
+          </button>
+          <a href="{% url 'safety:dashboard' %}" class="btn btn-link">취소</a>
+        </form>
+      </div>
+    </div>
+
+    <div class="mt-4 small text-muted">
+      <strong>파이프라인:</strong>
+      1) 품질 측정 →
+      2) Zero-DCE++ 조건부 보정 →
+      3) YOLO 1차 탐지 →
+      4) Real-ESRGAN ROI 복원 →
+      5) Head ROI 이중분류 →
+      6) 융합 판정 →
+      7) 얼굴 비식별
+    </div>
+  </div>
+</div>
+{% endblock %}

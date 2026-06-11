@@ -1,0 +1,76 @@
+{% extends "safety/base.html" %}
+{% block title %}이력 조회 - SafeSite AI{% endblock %}
+{% block content %}
+<h2 class="mb-3">위반/탐지 이력</h2>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small text-muted">카메라</label>
+        <select name="camera" class="form-select">
+          <option value="">전체</option>
+          {% for c in cameras %}
+            <option value="{{ c.id }}" {% if filters.camera == c.id|stringformat:'s' %}selected{% endif %}>
+              {{ c.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-muted">시작일</label>
+        <input type="date" name="from" value="{{ filters.from }}" class="form-control">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-muted">종료일</label>
+        <input type="date" name="to" value="{{ filters.to }}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <div class="form-check mt-4">
+          <input type="checkbox" name="violation" value="1" class="form-check-input"
+                 id="vfilter" {% if filters.violation %}checked{% endif %}>
+          <label class="form-check-label" for="vfilter">위반 있는 것만</label>
+        </div>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-primary">조회</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <table class="table table-hover mb-0 align-middle">
+    <thead class="table-light">
+      <tr>
+        <th>#</th><th>시각</th><th>카메라</th><th>소스</th>
+        <th class="text-end">탐지</th><th class="text-end">위반</th>
+        <th class="text-end">평균 신뢰도</th><th class="text-end">처리(ms)</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for e in events %}
+      <tr {% if e.n_violation %}class="table-danger-soft"{% endif %}>
+        <td>{{ e.id }}</td>
+        <td>{{ e.created_at|date:"Y-m-d H:i:s" }}</td>
+        <td>{{ e.camera.name|default:"-" }}</td>
+        <td>{{ e.get_source_display }}</td>
+        <td class="text-end">{{ e.n_total }}</td>
+        <td class="text-end">
+          {% if e.n_violation %}
+            <span class="badge bg-danger">{{ e.n_violation }}</span>
+          {% else %}<span class="text-muted">0</span>{% endif %}
+        </td>
+        <td class="text-end">{{ e.mean_conf|floatformat:3 }}</td>
+        <td class="text-end">{{ e.elapsed_ms|floatformat:0 }}</td>
+        <td><a class="btn btn-sm btn-outline-primary"
+               href="{% url 'safety:event_detail' e.id %}">보기</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="9" class="text-center text-muted py-4">조회 결과가 없습니다.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
